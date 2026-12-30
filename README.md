@@ -94,7 +94,7 @@ Estudo, experimentação local e teste de pipeline de visão multimodal. Não us
 - `README.md`: esta página
 - `MODEL_CARD.md`: ficha do modelo, com métricas e limitações
 - `Modelfile`: preparação da edição Ollama
-- `detector_multimodal_25m.py`: definição do modelo
+- `detector_multimodal_25m_colab.ipynb`: notebook do modelo
 - `train_colab.py`: treino
 - `inference_loader.py`: carregamento para inferência
 - `requirements.txt`: dependências
