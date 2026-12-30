@@ -41,6 +41,9 @@ Training runs on Google Colab with mixed precision, periodic checkpoints and an 
 - `Modelfile` prepares the Ollama edition.
 - `ad.html` contains the launch announcement animation.
 
+## Status
+
+Training is in progress. Final weights, evaluation results and release downloads will be published here when training finishes.
 
 ## Author
 
