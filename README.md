@@ -1,49 +1,104 @@
 # Metrivision-CDI1:25M
 
-Metrivision-CDI1 is a compact multimodal vision model created by Felipe Gabriel da Silva dos Santos. It was built to look at an image, understand what is there, locate objects and return the result in a form people and software can both use.
+Autor: Felipe057a (GitHub)
 
-The complete model combines object detection, image description, structured JSON and text-guided grounding in a single 25M-parameter system. Give it an image and it can describe the scene, list the objects it found and place a box around each one. Give it a text request and it can search the image for the object you asked for.
+O Metrivision-CDI1 é um modelo multimodal de visão de aproximadamente 26 milhões de parâmetros. Ele foi montado para juntar, num modelo só e pequeno o bastante para rodar localmente, quatro tarefas: detectar objetos, descrever a imagem, responder em JSON estruturado e localizar um objeto a partir de um pedido em texto.
 
-An Ollama edition is also in preparation for people who want to run Metrivision-CDI1 directly from the terminal.
+Ele é um projeto experimental. O resultado atual já mostra o pipeline funcionando de ponta a ponta, mas os números abaixo deixam claro que ele ainda está longe de um detector de produção: acerta parte do que aponta, perde muitos objetos e falha bastante no JSON. Quem for testar deve esperar isso, e não uma ferramenta pronta.
 
-## Highlights
+## O que ele tenta fazer
 
-- 25,972,694 trainable parameters in the full configuration
-- Object detection with bounding boxes in image pixels
-- Short image descriptions generated from visual features
-- Structured JSON with objects, counts and coordinates
-- Text-guided grounding for finding a requested object
-- Image-text cross-attention throughout the multimodal stack
-- Portable checkpoints for resuming training across sessions
-- GGUF weights, detector ONNX export and a Python inference loader
-- Training data curated from COCO 2017 with at least 62,000 unique images
+- Detecção de objetos com caixas delimitadoras em pixels da imagem
+- Descrição curta da imagem a partir dos recursos visuais
+- Saída em JSON com objetos, contagens e coordenadas
+- Grounding: localizar o objeto descrito em texto
+- Edição preparada para Ollama, para execução local
 
-## How it works
+## Arquitetura
 
-Metrivision-CDI1 starts with a residual CNN vision backbone and a feature pyramid network. FCOS-style detection heads read those visual features and predict object classes, confidence scores and boxes across multiple scales.
+A configuração completa combina um backbone CNN residual, uma rede piramidal de recursos (FPN), cabeças de detecção no estilo FCOS, um codificador de texto Transformer, atenção cruzada entre imagem e texto, uma cabeça de grounding e um decodificador de legenda com atenção.
 
-A Transformer text encoder reads the user request. Cross-attention connects the words in that request to regions of the image, allowing the grounding head to return the boxes that match what was asked for.
+- Parâmetros treináveis: 25.972.694
+- Entrada de imagem: 384 x 384
+- Classes de detecção: 80 classes do COCO
 
-A caption decoder with attention generates the image description and structured text output. The final JSON can also be assembled directly from the detections, keeping labels, counts and coordinates in a clean machine-readable format.
+O treino usou um subconjunto curado do COCO 2017, com pelo menos 62.000 imagens únicas, anotações de objetos e legendas.
 
-## Training
+## Resultado do treino de 12 épocas
 
-The model is trained on a curated COCO 2017 subset with unique images, object annotations, captions, diversified text queries and structured JSON targets. Training, validation and test images are separated to keep evaluation honest.
+| Métrica | Resultado |
+| --- | ---: |
+| Épocas | 12 |
+| Loss de treino | 4,2047 |
+| Loss de validação | 4,3455 |
+| mAP50 | 12,17% |
+| Precisão | 67,07% |
+| Recall | 24,96% |
 
-Training runs on Google Colab with mixed precision, periodic checkpoints and an accumulated time budget. Checkpoints contain the model, optimizer, scheduler, tokenizer, configuration and training state, so work can resume in a new session without starting again.
+Em palavras simples: a precisão é bem maior que o recall. Quando o modelo decide apontar um objeto, ele acerta uma parte razoável das vezes para um modelo desse tamanho, mas deixa passar a maioria dos objetos. É por isso que o mAP50 fica em 12,17%.
 
-## Repository
+## Bateria de testes com 50 casos
 
-- `train_colab.py` builds the dataset, trains the model, evaluates it and exports the release files.
-- `inference_loader.py` loads the trained model for image and text inference.
-- `detector_multimodal_25m_colab.ipynb` contains the Colab training notebook.
-- `MODEL_CARD.md` presents the model, its architecture and its intended uses.
-- `Modelfile` prepares the Ollama edition.
+| Teste | Resultado |
+| --- | ---: |
+| Detecção de algum objeto | 41/50 |
+| Objeto alvo correto | 20/50 |
+| Grounding guiado por texto | 15/25 |
+| IoU médio no grounding | 0,5614 |
+| JSON gerado | 6/50 |
 
-## Status
+A diferença entre 41/50 e 20/50 é o ponto central: encontrar alguma coisa na imagem é uma coisa, acertar o objeto alvo é outra. E o JSON, com 6/50, ainda não é uma saída em que dê para confiar sem validação.
 
-Training is in progress. Final weights, evaluation results and release downloads will be published here when training finishes.
+## Ollama
 
-## Author
+A edição para Ollama vem de um checkpoint de apenas 3 épocas, então é mais fraca que o checkpoint de 12 épocas das métricas acima. Ela existe para testar o empacotamento e a execução local, não para representar o melhor resultado do projeto.
 
-Created by Felipe Gabriel da Silva dos Santos.
+Para rodar, são necessários dois arquivos juntos, na mesma pasta do Modelfile:
+
+- o GGUF do modelo;
+- o arquivo mmproj correspondente, que faz a ligação da imagem com o modelo. Sem ele, a parte visual não funciona como esperado.
+
+Com os dois arquivos no lugar, o modelo local pode ser criado a partir do Modelfile deste repositório:
+
+```bash
+ollama create felipe057a/metrivision-cdi1:25m -f Modelfile
+ollama run felipe057a/metrivision-cdi1:25m
+```
+
+Use o Modelfile como está, sem acrescentar prompt de sistema. Nos testes, esse modelo não se deu bem com esse tipo de instrução, então o Modelfile não traz nenhuma.
+
+## Pesos e arquivos grandes
+
+Os pesos finais e os arquivos grandes ainda não estão anexados neste repositório. Eles estão guardados fora daqui, em armazenamento privado, e este README não traz link público para eles porque ainda não há um link público verificado para publicar.
+
+O lugar previsto para esses arquivos é a aba de releases deste repositório. A release inicial foi criada justamente para receber, como anexos, os pesos e os arquivos da edição Ollama (GGUF e mmproj). Enquanto os anexos não estiverem lá, considere público apenas o código, esta documentação, o MODEL_CARD e o Modelfile.
+
+## Limitações
+
+- Recall de 24,96%: muitos objetos reais ficam de fora.
+- mAP50 de 12,17%: caixas imprecisas e classes confundidas são comuns.
+- Objeto alvo correto em 20/50 casos da bateria.
+- Grounding em 15/25, com IoU médio de 0,5614.
+- JSON gerado em apenas 6/50 casos; valide sempre a saída.
+- Descrições podem inventar detalhes que não estão na imagem.
+- Só reconhece as 80 classes do COCO; o resto tende a ser forçado para a classe mais parecida.
+- Objetos pequenos, sobrepostos ou em cenas cheias pioram o resultado.
+- A edição Ollama, de 3 épocas, é mais fraca que o checkpoint de 12 épocas.
+
+## Uso pretendido
+
+Estudo, experimentação local e teste de pipeline de visão multimodal. Não use para vigilância, segurança, medicina, direção, contagem oficial ou qualquer decisão em que um objeto perdido tenha consequência séria.
+
+## Estrutura do repositório
+
+- `README.md`: esta página
+- `MODEL_CARD.md`: ficha do modelo, com métricas e limitações
+- `Modelfile`: preparação da edição Ollama
+- `detector_multimodal_25m.py`: definição do modelo
+- `train_colab.py`: treino
+- `inference_loader.py`: carregamento para inferência
+- `requirements.txt`: dependências
+
+## Licença
+
+MIT. Os dados seguem as condições de uso do COCO.
