@@ -39,7 +39,6 @@ Training runs on Google Colab with mixed precision, periodic checkpoints and an 
 - `detector_multimodal_25m_colab.ipynb` contains the Colab training notebook.
 - `MODEL_CARD.md` presents the model, its architecture and its intended uses.
 - `Modelfile` prepares the Ollama edition.
-- `ad.html` contains the launch announcement animation.
 
 ## Status
 
