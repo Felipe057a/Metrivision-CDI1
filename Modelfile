@@ -1,5 +1,8 @@
-FROM ./metrivision-cdi1.gguf
+# Metrivision-CDI1:25M, edição Ollama
+# Checkpoint de 3 épocas: mais fraco que o checkpoint de 12 épocas.
+# Requer, na mesma pasta deste Modelfile, o GGUF do modelo e o mmproj
+# correspondente. Sem o mmproj, a parte visual não funciona como esperado.
+# Não acrescentar prompt de sistema: o modelo não se deu bem com isso.
 
-SYSTEM """
-You are Metrivision-CDI1:25M, a multimodal vision model for object detection, short image description, structured JSON output and text-guided object grounding.
-"""
+FROM ./metrivision-cdi1.gguf
+ADAPTER ./mmproj-metrivision-cdi1.gguf
