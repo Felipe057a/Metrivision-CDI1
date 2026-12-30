@@ -1,49 +1,50 @@
 # Metrivision-CDI1:25M
 
-Metrivision-CDI1 is a 25M-parameter multimodal vision model by Felipe Gabriel da Silva dos Santos, built for object detection, short image description, structured JSON output and text-guided object grounding.
+Metrivision-CDI1 is a compact multimodal vision model created by Felipe Gabriel da Silva dos Santos. It was built to look at an image, understand what is there, locate objects and return the result in a form people and software can both use.
 
-Status: training in progress. Final weights, metrics and release files will be added after training and evaluation finish.
+The complete model combines object detection, image description, structured JSON and text-guided grounding in a single 25M-parameter system. Give it an image and it can describe the scene, list the objects it found and place a box around each one. Give it a text request and it can search the image for the object you asked for.
 
-## What it does
+An Ollama edition is also in preparation for people who want to run Metrivision-CDI1 directly from the terminal.
 
-- Detects objects and returns bounding boxes in image pixels.
-- Describes an image with a short caption.
-- Returns structured JSON with objects, counts and boxes.
-- Receives a text request and grounds the requested object in the image.
-- Uses image-text cross-attention between a CNN/FPN vision backbone, a text Transformer encoder and a caption decoder.
+## Highlights
 
-## Model
+- 25,972,694 trainable parameters in the full configuration
+- Object detection with bounding boxes in image pixels
+- Short image descriptions generated from visual features
+- Structured JSON with objects, counts and coordinates
+- Text-guided grounding for finding a requested object
+- Image-text cross-attention throughout the multimodal stack
+- Portable checkpoints for resuming training across sessions
+- GGUF weights, detector ONNX export and a Python inference loader
+- Training data curated from COCO 2017 with at least 62,000 unique images
 
-- Parameters: 25,972,694 trainable parameters in the full configuration.
-- Input image size: 384 x 384 letterbox.
-- Detector: FCOS-style heads over 80 COCO classes.
-- Text: custom word-level tokenizer trained from the dataset text.
-- Training data: curated COCO 2017 train subset with at least 62,000 unique images, object boxes, captions, diversified text queries and structured JSON targets.
-- Training budget: up to 8.5 accumulated hours in the training script, with portable checkpoints for resuming across sessions.
+## How it works
 
-## Repository files
+Metrivision-CDI1 starts with a residual CNN vision backbone and a feature pyramid network. FCOS-style detection heads read those visual features and predict object classes, confidence scores and boxes across multiple scales.
 
-- `train_colab.py` trains, evaluates, checkpoints and exports the model.
-- `inference_loader.py` loads the exported weights for image and text inference.
-- `detector_multimodal_25m_colab.ipynb` is the Colab notebook.
-- `ad.html` is the launch announcement animation.
-- `MODEL_CARD.md` documents intended use, limitations and evaluation status.
-- `Modelfile` is the planned Ollama packaging file for the final GGUF weights.
+A Transformer text encoder reads the user request. Cross-attention connects the words in that request to regions of the image, allowing the grounding head to return the boxes that match what was asked for.
 
-## Planned Ollama use
+A caption decoder with attention generates the image description and structured text output. The final JSON can also be assembled directly from the detections, keeping labels, counts and coordinates in a clean machine-readable format.
 
-The target command after the final weights are packaged and published is:
+## Training
 
-```bash
-ollama run Metrivision-CDI1:25M
-```
+The model is trained on a curated COCO 2017 subset with unique images, object annotations, captions, diversified text queries and structured JSON targets. Training, validation and test images are separated to keep evaluation honest.
 
-Ollama registry publishing normally uses a user namespace, so the published name may need to be `username/Metrivision-CDI1:25M` unless the model is accepted into the official library namespace. The current GGUF export uses a custom Metrivision architecture, so Ollama compatibility must be verified with the final weights before this command is advertised as working.
+Training runs on Google Colab with mixed precision, periodic checkpoints and an accumulated time budget. Checkpoints contain the model, optimizer, scheduler, tokenizer, configuration and training state, so work can resume in a new session without starting again.
 
-## Limitations
+## Repository
 
-Metrivision-CDI1 is a basic multimodal vision model, not a general chatbot and not a safety-critical detector. Captions can be short or wrong. Text grounding works best for simple category, position and size requests. Do not use it for medical, driving, security or other high-risk decisions without independent validation.
+- `train_colab.py` builds the dataset, trains the model, evaluates it and exports the release files.
+- `inference_loader.py` loads the trained model for image and text inference.
+- `detector_multimodal_25m_colab.ipynb` contains the Colab training notebook.
+- `MODEL_CARD.md` presents the model, its architecture and its intended uses.
+- `Modelfile` prepares the Ollama edition.
+- `ad.html` contains the launch announcement animation.
 
-## Data and licenses
+## Status
 
-Training uses COCO 2017 annotations and images. Review the COCO dataset terms and the licenses of the original images before commercial redistribution. A project license will be added with the final release.
+Training is in progress. Final weights, evaluation results and release downloads will be published here when training finishes.
+
+## Author
+
+Created by Felipe Gabriel da Silva dos Santos.
